@@ -341,6 +341,7 @@
             gap: 12px;
             padding-right: 5px;
             margin-bottom: 10px;
+            scroll-behavior: smooth;
         }
         .chat-history::-webkit-scrollbar { width: 4px; }
         .chat-history::-webkit-scrollbar-thumb { background: #222530; border-radius: 10px; }
@@ -477,7 +478,6 @@
 
     <div class="app-container">
         
-        <!-- ШТОРКА -->
         <div class="drawer-overlay" id="overlay" onclick="closeDrawer()"></div>
         <div class="drawer" id="drawer">
             <div class="drawer-handle"></div>
@@ -489,7 +489,6 @@
             <div class="char-grid" id="charGrid"></div>
         </div>
 
-        <!-- ЭКРАН 1 -->
         <div class="screen active" id="screen-lobby">
             <div class="logo-area">
                 <h1>СПОРОНО.</h1>
@@ -518,7 +517,6 @@
                 <div class="vibe-card" onclick="setVibe(this, 'custom')">✍️ Свой вариант</div>
             </div>
 
-            <!-- Скрытое поле для ввода своей локации -->
             <div class="custom-vibe-container" id="customVibeContainer">
                 <input type="text" class="custom-vibe-input" id="customVibeInput" placeholder="Впиши любое место (например: пьянка за гаражами)...">
             </div>
@@ -526,7 +524,6 @@
             <button class="action-btn" onclick="launchBattle()">Свести в батле</button>
         </div>
 
-        <!-- ЭКРАН 2 -->
         <div class="screen" id="screen-arena">
             <div class="chat-header">
                 <div class="chat-header-title" id="arena-title">БАТЛ СЕЙЧАС</div>
@@ -536,14 +533,12 @@
             <div class="chat-history" id="chatHistory"></div>
             <div class="typing-indicator" id="typing">Печатает...</div>
 
-            <!-- Поле вмешательства пользователя -->
             <div class="chat-input-bar">
                 <input type="text" id="userInputMessage" placeholder="Вмешаться в спор и навести суету..." onkeydown="if(event.key === 'Enter') sendUserOpinion()">
                 <button onclick="sendUserOpinion()">➔</button>
             </div>
         </div>
 
-        <!-- ЭКРАН 3 -->
         <div class="screen" id="screen-factory">
             <div class="logo-area" style="margin-bottom: 10px;">
                 <h1 style="font-size: 2rem;">ГОТОВО ДЛЯ ТТ</h1>
@@ -574,27 +569,38 @@
         let selectedFighter1 = null;
         let selectedFighter2 = null;
         let selectedVibe = '🛒 В очереди в Пятёрочке';
-        let battleInterval = null;
+        
+        // Новая система таймеров для полной изоляции очереди
+        let battleTimeoutId = null;
+        let typingTimeoutId = null;
         let currentStep = 0;
-        let nextFighterIsLeft = true;
 
-        // База умных контекстных шаблонов
-        const smartTemplates = [
-            "Слышь, {target}, твои аргументы убогие. Ты вообще понимаешь, что {location} — это моя территория?",
-            "Ой, {target}, закрой рот! Ты выглядишь так, будто тебя забыли спросить.",
-            "Слушай, {target}, давай ты не будешь мне указывать, как себя вести. {location} не для таких неженок, как ты.",
-            "Алло, {target}! Твой IQ сейчас стремительно падает. Иди поплачь.",
-            "Это просто смешно. {target} пытается строить из себя крутого, находясь при этом в {location}.",
-            "Я даже отвечать на этот кринж не хочу. {target}, ты просто ноль.",
-            "Давай раз на раз, {target}! Прямо сейчас, прямо здесь. Без лишних слов."
+        // Полностью переработанная база живых, непредсказуемых ответов
+        const startPunches = [
+            "Ой, началось... Ты вообще зачем сюда пришел? Твой вайб — это тоска зелёная.",
+            "Слушай, давай ты просто помолчишь? От твоих слов у меня уже зубы сводит.",
+            "Даже не пытайся оправдываться. Твой уровень кринжа сегодня зашкаливает.",
+            "Пруфы будут или ты как обычно просто воздух сотрясаешь?",
+            "Мда... Сказал человек с такой аватаркой. Смешно.",
+            "Мне кажется, тебе пора обновить прошивку, твои наезды устарели года на три."
         ];
 
-        const reactionToUserTemplates = [
-            "Эй, ты вообще кто такой, чтобы влезать в наш спор?",
-            "Слышь, не мешай! Тут идет серьезный разговор, иди своей дорогой.",
-            "О, смотри-ка, третий лишний нарисовался в {location}!",
-            "Твое мнение нас вообще не волнует. Правда, {target}?",
-            "Кстати, дельный факт подкинул, но ты всё равно не прав!"
+        const counterPunches = [
+            "Что ты несешь вообще? Ты хоть сам понял, что сказал?",
+            "Ой всё, начались дешевые отмазки. Сливайся уже.",
+            "Пфф, и это твой максимум? Я думал, тут будет батл, а это детский сад.",
+            "Ахаха, ну ты выдал конечно! Сам-то веришь в этот бред?",
+            "Сказал как отрезал. Жаль только, что это полная чушь.",
+            "Переведи на человеческий, пожалуйста. Я твой эльфийский не понимаю.",
+            "Потеряйся, а? Твои аргументы слабее, чем бесплатный вайфай в метро."
+        ];
+
+        const userInterventions = [
+            "О, глядите, эксперт по всем вопросам зашел в чат! 😂",
+            "Слышь, третий лишний, иди мимо. У нас тут своя атмосфера.",
+            "Кстати, дельный вброс. Но ты всё равно не прав!",
+            "Твоего мнения никто не спрашивал, но ладно, запишем в протокол.",
+            "Оп, суету навел! Одобряю, но спор продолжается."
         ];
 
         function initCharGrid(chars = popularCharacters) {
@@ -668,11 +674,11 @@
             document.getElementById(screenId).classList.add('active');
         }
 
-        function generatePhrase(speaker, target, location) {
-            let template = smartTemplates[Math.floor(Math.random() * smartTemplates.length)];
-            return template
-                .replace(/{target}/g, target)
-                .replace(/{location}/g, location);
+        // Чистим абсолютно все таймеры перед любым действием
+        function clearAllTimers() {
+            if (battleTimeoutId) clearTimeout(battleTimeoutId);
+            if (typingTimeoutId) clearTimeout(typingTimeoutId);
+            document.getElementById('typing').style.display = 'none';
         }
 
         function launchBattle() {
@@ -681,140 +687,64 @@
                 return;
             }
 
-            let locationName = selectedVibe;
-            if (selectedVibe === 'custom') {
-                const val = document.getElementById('customVibeInput').value.trim();
-                locationName = val !== "" ? `📍 ${val}` : "📍 Непонятное место";
-            }
-
+            clearAllTimers();
             changeScreen('screen-arena');
             document.getElementById('arena-title').innerText = `${selectedFighter1.name} VS ${selectedFighter2.name}`;
             
             const history = document.getElementById('chatHistory');
             history.innerHTML = '';
             currentStep = 0;
-            nextFighterIsLeft = true;
 
-            runNextAIStep(locationName);
+            runBattleLoop();
         }
 
-        function runNextAIStep(locationName) {
-            battleInterval = setTimeout(() => {
-                const isLeft = nextFighterIsLeft;
-                const speaker = isLeft ? selectedFighter1 : selectedFighter2;
-                const target = isLeft ? selectedFighter2 : selectedFighter1;
-                const side = isLeft ? 'left' : 'right';
+        // Строгий, изолированный цикл очереди сообщений
+        function runBattleLoop() {
+            // Четный шаг — Левый боец, Нечетный — Правый боец
+            const isLeftTurn = (currentStep % 2 === 0);
+            const speaker = isLeftTurn ? selectedFighter1 : selectedFighter2;
 
+            // Задержка перед началом печатания
+            battleTimeoutId = setTimeout(() => {
                 const typing = document.getElementById('typing');
                 typing.innerText = `${speaker.name} печатает...`;
                 typing.style.display = 'block';
 
-                setTimeout(() => {
+                // Задержка на саму печать
+                typingTimeoutId = setTimeout(() => {
                     typing.style.display = 'none';
-                    const msgDiv = document.createElement('div');
-                    msgDiv.className = `msg ${side}`;
-
-                    const finalPhrase = generatePhrase(speaker.name, target.name, locationName);
                     
-                    msgDiv.innerHTML = `<div class="msg-sender">${speaker.name}</div><div>${finalPhrase}</div>`;
+                    const msgDiv = document.createElement('div');
+                    msgDiv.className = `msg ${isLeftTurn ? 'left' : 'right'}`;
+                    
+                    // Первая реплика всегда задиристая, остальные — ответные панчи
+                    const phrasesSource = (currentStep < 2) ? startPunches : counterPunches;
+                    const randomPunch = phrasesSource[Math.floor(Math.random() * phrasesSource.length)];
+                    
+                    msgDiv.innerHTML = `<div class="msg-sender">${speaker.name}</div><div>${randomPunch}</div>`;
+                    
                     const history = document.getElementById('chatHistory');
                     history.appendChild(msgDiv);
                     history.scrollTop = history.scrollHeight;
 
-                    nextFighterIsLeft = !nextFighterIsLeft;
                     currentStep++;
-                    
-                    // Бесконечный спор, пока не нажмут СТОП
-                    runNextAIStep(locationName);
-                }, 1500);
+                    runBattleLoop(); // Переход к следующему шагу
+                }, 1800);
 
-            }, 2000);
+            }, 1200);
         }
 
-        // Вмешательство пользователя в спор в реальном времени
+        // Вмешательство пользователя
         function sendUserOpinion() {
             const input = document.getElementById('userInputMessage');
             const userText = input.value.trim();
             if (userText === "") return;
 
-            // Ставим таймер ИИ на паузу
-            clearTimeout(battleInterval);
+            // Мгновенно рубим все текущие очереди ИИ
+            clearAllTimers();
 
-            // Добавляем сообщение юзера
+            // Выводим реплику пользователя по центру
             const history = document.getElementById('chatHistory');
             const userMsg = document.createElement('div');
             userMsg.className = 'msg user';
             userMsg.innerHTML = `<div class="msg-sender">ТЫ (ВМЕШАТЕЛЬСТВО)</div><div>${userText}</div>`;
-            history.appendChild(userMsg);
-            history.scrollTop = history.scrollHeight;
-
-            input.value = "";
-
-            // Заставляем случайного ИИ бойца ответить пользователю через 1 секунду
-            const responderIsLeft = Math.random() > 0.5;
-            const speaker = responderIsLeft ? selectedFighter1 : selectedFighter2;
-            const target = responderIsLeft ? selectedFighter2 : selectedFighter1;
-            const side = responderIsLeft ? 'left' : 'right';
-
-            const typing = document.getElementById('typing');
-            typing.innerText = `${speaker.name} шокирован твоим наездом...`;
-            typing.style.display = 'block';
-
-            let locationName = selectedVibe;
-            if (selectedVibe === 'custom') {
-                const val = document.getElementById('customVibeInput').value.trim();
-                locationName = val !== "" ? val : "этом месте";
-            }
-
-            setTimeout(() => {
-                typing.style.display = 'none';
-                const replyMsg = document.createElement('div');
-                replyMsg.className = `msg ${side}`;
-                
-                let replyTemplate = reactionToUserTemplates[Math.floor(Math.random() * reactionToUserTemplates.length)];
-                let replyText = replyTemplate.replace(/{target}/g, target.name).replace(/{location}/g, locationName);
-
-                replyMsg.innerHTML = `<div class="msg-sender">${speaker.name}</div><div>${replyText}</div>`;
-                history.appendChild(replyMsg);
-                history.scrollTop = history.scrollHeight;
-
-                // Возобновляем автоматический батл
-                nextFighterIsLeft = !responderIsLeft; 
-                runNextAIStep(locationName);
-            }, 2000);
-        }
-
-        function stopBattle() {
-            clearTimeout(battleInterval);
-            changeScreen('screen-factory');
-
-            const sourceChat = document.getElementById('chatHistory').innerHTML;
-            const previewCard = document.getElementById('previewCard');
-            
-            let locationName = selectedVibe;
-            if (selectedVibe === 'custom') {
-                const val = document.getElementById('customVibeInput').value.trim();
-                locationName = val !== "" ? `📍 ${val}` : "📍 Непонятное место";
-            }
-
-            previewCard.innerHTML = `
-                <div style="color: var(--accent-pink); font-size:0.8rem; font-weight:800; text-transform:uppercase; margin-bottom:10px;">
-                    📍 Локация: ${locationName}
-                </div>
-                ${sourceChat}
-                <div class="preview-watermark">Создано в <span>СПОРОНО.</span></div>
-            `;
-        }
-
-        function downloadPakt() {
-            alert("Пакет мемов успешно скопирован в буфер обмена! Заливай в TikTok и собирай просмотры.");
-        }
-
-        function restartApp() {
-            changeScreen('screen-lobby');
-        }
-
-        initCharGrid();
-    </script>
-</body>
-</html>
