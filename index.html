@@ -155,7 +155,7 @@
             gap: 10px;
             overflow-x: auto;
             padding-bottom: 10px;
-            margin-bottom: 35px;
+            margin-bottom: 15px;
             scroll-behavior: smooth;
             scrollbar-width: none;
         }
@@ -177,6 +177,29 @@
             background: linear-gradient(45deg, #1b1233, #2e1130);
             border-color: var(--accent-pink);
             color: var(--text-main);
+        }
+
+        /* Поле для ввода своей локации */
+        .custom-vibe-container {
+            display: none;
+            margin-bottom: 25px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .custom-vibe-input {
+            width: 100%;
+            background: var(--panel-bg);
+            border: 1px solid #222530;
+            border-radius: 16px;
+            padding: 15px;
+            color: white;
+            font-size: 0.95rem;
+            outline: none;
+            box-sizing: border-box;
+        }
+
+        .custom-vibe-input:focus {
+            border-color: var(--accent-pink);
         }
 
         /* Кнопка */
@@ -222,7 +245,7 @@
             transform: translateY(100%);
             transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
             z-index: 101;
-            max-height: 70vh;
+            max-height: 75vh;
             display: flex;
             flex-direction: column;
         }
@@ -234,6 +257,24 @@
             background: #2A2D3A;
             border-radius: 10px;
             margin: -10px auto 15px auto;
+        }
+
+        .drawer-header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .custom-char-btn {
+            background: #24141E;
+            color: var(--accent-pink);
+            border: 1px solid var(--accent-pink);
+            padding: 6px 12px;
+            border-radius: 50px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
         }
 
         .search-input {
@@ -299,7 +340,7 @@
             flex-direction: column;
             gap: 12px;
             padding-right: 5px;
-            margin-bottom: 15px;
+            margin-bottom: 10px;
         }
         .chat-history::-webkit-scrollbar { width: 4px; }
         .chat-history::-webkit-scrollbar-thumb { background: #222530; border-radius: 10px; }
@@ -330,6 +371,17 @@
             border-right: 3px solid var(--accent-purple);
         }
 
+        /* Стиль для сообщений самого пользователя */
+        .msg.user {
+            align-self: center;
+            background: #102A20;
+            border-radius: 20px;
+            border: 1px dashed var(--accent-neon);
+            text-align: center;
+            max-width: 90%;
+            font-weight: 500;
+        }
+
         .msg-sender {
             font-size: 0.75rem;
             font-weight: 800;
@@ -338,6 +390,7 @@
         }
         .msg.left .msg-sender { color: var(--accent-pink); }
         .msg.right .msg-sender { color: var(--accent-purple); }
+        .msg.user .msg-sender { color: var(--accent-neon); }
 
         .typing-indicator {
             align-self: flex-start;
@@ -348,6 +401,48 @@
             color: var(--text-muted);
             display: none;
             font-style: italic;
+            margin-bottom: 10px;
+        }
+
+        /* Интерактивная зона отправки своего мнения в спор */
+        .chat-input-bar {
+            display: flex;
+            gap: 10px;
+            background: var(--panel-bg);
+            border: 1px solid #222530;
+            border-radius: 50px;
+            padding: 6px 6px 6px 16px;
+            margin-bottom: 5px;
+            align-items: center;
+        }
+
+        .chat-input-bar input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 0.95rem;
+            outline: none;
+        }
+
+        .chat-input-bar button {
+            background: var(--accent-neon);
+            color: black;
+            border: none;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s;
+        }
+
+        .chat-input-bar button:active {
+            transform: scale(0.9);
         }
 
         /* --- ЭКРАН 3: ФАБРИКА КОНТЕНТА --- */
@@ -362,6 +457,8 @@
             gap: 15px;
             position: relative;
             box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            max-height: 45vh;
+            overflow-y: auto;
         }
 
         .preview-watermark {
@@ -384,8 +481,11 @@
         <div class="drawer-overlay" id="overlay" onclick="closeDrawer()"></div>
         <div class="drawer" id="drawer">
             <div class="drawer-handle"></div>
-            <div class="section-title">Выбери бойца</div>
-            <input type="text" class="search-input" id="charSearch" placeholder="Вбей кого угодно (хоть препод по матеше)..." oninput="handleCustomInput(this.value)">
+            <div class="drawer-header-row">
+                <div class="section-title" style="margin: 0;">Выбери бойца</div>
+                <button class="custom-char-btn" onclick="createCustomCharacter()">+ Создать своего</button>
+            </div>
+            <input type="text" class="search-input" id="charSearch" placeholder="Поиск персонажа..." oninput="filterCharacters(this.value)">
             <div class="char-grid" id="charGrid"></div>
         </div>
 
@@ -415,6 +515,12 @@
                 <div class="vibe-card" onclick="setVibe(this, '📺 На шоу Пусть Говорят')">📺 Пусть Говорят</div>
                 <div class="vibe-card" onclick="setVibe(this, '💬 В семейном чате WhatsApp')">💬 WhatsApp мамы</div>
                 <div class="vibe-card" onclick="setVibe(this, '🏫 В кабинете директора школы')">🏫 Кабинет Директора</div>
+                <div class="vibe-card" onclick="setVibe(this, 'custom')">✍️ Свой вариант</div>
+            </div>
+
+            <!-- Скрытое поле для ввода своей локации -->
+            <div class="custom-vibe-container" id="customVibeContainer">
+                <input type="text" class="custom-vibe-input" id="customVibeInput" placeholder="Впиши любое место (например: пьянка за гаражами)...">
             </div>
 
             <button class="action-btn" onclick="launchBattle()">Свести в батле</button>
@@ -429,6 +535,12 @@
 
             <div class="chat-history" id="chatHistory"></div>
             <div class="typing-indicator" id="typing">Печатает...</div>
+
+            <!-- Поле вмешательства пользователя -->
+            <div class="chat-input-bar">
+                <input type="text" id="userInputMessage" placeholder="Вмешаться в спор и навести суету..." onkeydown="if(event.key === 'Enter') sendUserOpinion()">
+                <button onclick="sendUserOpinion()">➔</button>
+            </div>
         </div>
 
         <!-- ЭКРАН 3 -->
@@ -463,20 +575,32 @@
         let selectedFighter2 = null;
         let selectedVibe = '🛒 В очереди в Пятёрочке';
         let battleInterval = null;
+        let currentStep = 0;
+        let nextFighterIsLeft = true;
 
-        const mockPunches = [
-            "Ты вообще видел себя в зеркало? Твой вайб — это прошлогодний салат!",
-            "Слышь, я за тобой в очереди стоял, куда ты лезешь без проса со своим мнением?",
-            "Да у меня авторитета в этой локации больше, чем у тебя подписчиков в соцсетях!",
-            "Твои аргументы настолько слабые, что мне даже отвечать лень. Полный кринж.",
-            "Попрошу не перебивать, я тут главная звезда этого шоу, а ты просто массовка!",
-            "Давай досвидания, твой уровень кодинга — писать ботов в Блокноте."
+        // База умных контекстных шаблонов
+        const smartTemplates = [
+            "Слышь, {target}, твои аргументы убогие. Ты вообще понимаешь, что {location} — это моя территория?",
+            "Ой, {target}, закрой рот! Ты выглядишь так, будто тебя забыли спросить.",
+            "Слушай, {target}, давай ты не будешь мне указывать, как себя вести. {location} не для таких неженок, как ты.",
+            "Алло, {target}! Твой IQ сейчас стремительно падает. Иди поплачь.",
+            "Это просто смешно. {target} пытается строить из себя крутого, находясь при этом в {location}.",
+            "Я даже отвечать на этот кринж не хочу. {target}, ты просто ноль.",
+            "Давай раз на раз, {target}! Прямо сейчас, прямо здесь. Без лишних слов."
         ];
 
-        function initCharGrid() {
+        const reactionToUserTemplates = [
+            "Эй, ты вообще кто такой, чтобы влезать в наш спор?",
+            "Слышь, не мешай! Тут идет серьезный разговор, иди своей дорогой.",
+            "О, смотри-ка, третий лишний нарисовался в {location}!",
+            "Твое мнение нас вообще не волнует. Правда, {target}?",
+            "Кстати, дельный факт подкинул, но ты всё равно не прав!"
+        ];
+
+        function initCharGrid(chars = popularCharacters) {
             const grid = document.getElementById('charGrid');
             grid.innerHTML = '';
-            popularCharacters.forEach(char => {
+            chars.forEach(char => {
                 const div = document.createElement('div');
                 div.className = 'char-item';
                 div.innerHTML = `<div class="char-icon">${char.icon}</div><div>${char.name}</div>`;
@@ -485,16 +609,29 @@
             });
         }
 
+        function filterCharacters(query) {
+            const filtered = popularCharacters.filter(c => c.name.toLowerCase().includes(query.toLowerCase()));
+            initCharGrid(filtered);
+        }
+
         function openDrawer(slotId) {
             currentActiveSlot = slotId;
             document.getElementById('overlay').style.display = 'block';
             setTimeout(() => document.getElementById('drawer').classList.add('active'), 10);
             document.getElementById('charSearch').value = '';
+            initCharGrid();
         }
 
         function closeDrawer() {
             document.getElementById('drawer').classList.remove('active');
             setTimeout(() => document.getElementById('overlay').style.display = 'none', 300);
+        }
+
+        function createCustomCharacter() {
+            const name = prompt("Введи имя своего персонажа:");
+            if (!name || name.trim() === "") return;
+            const icon = prompt("Введи один смайлик (эмодзи) для аватара:", "👤") || "👤";
+            selectCharacter(name, icon);
         }
 
         function selectCharacter(name, icon) {
@@ -512,16 +649,18 @@
             closeDrawer();
         }
 
-        function handleCustomInput(val) {
-            if(val.trim().length > 2) {
-                selectCharacter(val, '👤');
-            }
-        }
-
         function setVibe(elem, vibeText) {
             document.querySelectorAll('.vibe-card').forEach(c => c.classList.remove('active'));
             elem.classList.add('active');
-            selectedVibe = vibeText;
+            
+            const customInputContainer = document.getElementById('customVibeContainer');
+            if (vibeText === 'custom') {
+                customInputContainer.style.display = 'block';
+                selectedVibe = 'custom';
+            } else {
+                customInputContainer.style.display = 'none';
+                selectedVibe = vibeText;
+            }
         }
 
         function changeScreen(screenId) {
@@ -529,46 +668,120 @@
             document.getElementById(screenId).classList.add('active');
         }
 
+        function generatePhrase(speaker, target, location) {
+            let template = smartTemplates[Math.floor(Math.random() * smartTemplates.length)];
+            return template
+                .replace(/{target}/g, target)
+                .replace(/{location}/g, location);
+        }
+
         function launchBattle() {
             if (!selectedFighter1 || !selectedFighter2) {
                 alert("Сначала выбери обоих бойцов, чтобы стравить их!");
                 return;
             }
+
+            let locationName = selectedVibe;
+            if (selectedVibe === 'custom') {
+                const val = document.getElementById('customVibeInput').value.trim();
+                locationName = val !== "" ? `📍 ${val}` : "📍 Непонятное место";
+            }
+
             changeScreen('screen-arena');
             document.getElementById('arena-title').innerText = `${selectedFighter1.name} VS ${selectedFighter2.name}`;
             
             const history = document.getElementById('chatHistory');
             history.innerHTML = '';
+            currentStep = 0;
+            nextFighterIsLeft = true;
 
-            let step = 0;
-            const runStep = () => {
-                if(step >= 5) { stopBattle(); return; }
+            runNextAIStep(locationName);
+        }
 
-                const isLeft = step % 2 === 0;
-                const fighter = isLeft ? selectedFighter1 : selectedFighter2;
+        function runNextAIStep(locationName) {
+            battleInterval = setTimeout(() => {
+                const isLeft = nextFighterIsLeft;
+                const speaker = isLeft ? selectedFighter1 : selectedFighter2;
+                const target = isLeft ? selectedFighter2 : selectedFighter1;
                 const side = isLeft ? 'left' : 'right';
-                
+
                 const typing = document.getElementById('typing');
-                typing.innerText = `${fighter.name} печатает...`;
+                typing.innerText = `${speaker.name} печатает...`;
                 typing.style.display = 'block';
 
                 setTimeout(() => {
                     typing.style.display = 'none';
                     const msgDiv = document.createElement('div');
                     msgDiv.className = `msg ${side}`;
+
+                    const finalPhrase = generatePhrase(speaker.name, target.name, locationName);
                     
-                    const randomPunch = mockPunches[Math.floor(Math.random() * mockPunches.length)];
-                    
-                    msgDiv.innerHTML = `<div class="msg-sender">${fighter.name}</div><div>${randomPunch}</div>`;
+                    msgDiv.innerHTML = `<div class="msg-sender">${speaker.name}</div><div>${finalPhrase}</div>`;
+                    const history = document.getElementById('chatHistory');
                     history.appendChild(msgDiv);
                     history.scrollTop = history.scrollHeight;
 
-                    step++;
-                    battleInterval = setTimeout(runStep, 2500);
+                    nextFighterIsLeft = !nextFighterIsLeft;
+                    currentStep++;
+                    
+                    // Бесконечный спор, пока не нажмут СТОП
+                    runNextAIStep(locationName);
                 }, 1500);
-            };
 
-            runStep();
+            }, 2000);
+        }
+
+        // Вмешательство пользователя в спор в реальном времени
+        function sendUserOpinion() {
+            const input = document.getElementById('userInputMessage');
+            const userText = input.value.trim();
+            if (userText === "") return;
+
+            // Ставим таймер ИИ на паузу
+            clearTimeout(battleInterval);
+
+            // Добавляем сообщение юзера
+            const history = document.getElementById('chatHistory');
+            const userMsg = document.createElement('div');
+            userMsg.className = 'msg user';
+            userMsg.innerHTML = `<div class="msg-sender">ТЫ (ВМЕШАТЕЛЬСТВО)</div><div>${userText}</div>`;
+            history.appendChild(userMsg);
+            history.scrollTop = history.scrollHeight;
+
+            input.value = "";
+
+            // Заставляем случайного ИИ бойца ответить пользователю через 1 секунду
+            const responderIsLeft = Math.random() > 0.5;
+            const speaker = responderIsLeft ? selectedFighter1 : selectedFighter2;
+            const target = responderIsLeft ? selectedFighter2 : selectedFighter1;
+            const side = responderIsLeft ? 'left' : 'right';
+
+            const typing = document.getElementById('typing');
+            typing.innerText = `${speaker.name} шокирован твоим наездом...`;
+            typing.style.display = 'block';
+
+            let locationName = selectedVibe;
+            if (selectedVibe === 'custom') {
+                const val = document.getElementById('customVibeInput').value.trim();
+                locationName = val !== "" ? val : "этом месте";
+            }
+
+            setTimeout(() => {
+                typing.style.display = 'none';
+                const replyMsg = document.createElement('div');
+                replyMsg.className = `msg ${side}`;
+                
+                let replyTemplate = reactionToUserTemplates[Math.floor(Math.random() * reactionToUserTemplates.length)];
+                let replyText = replyTemplate.replace(/{target}/g, target.name).replace(/{location}/g, locationName);
+
+                replyMsg.innerHTML = `<div class="msg-sender">${speaker.name}</div><div>${replyText}</div>`;
+                history.appendChild(replyMsg);
+                history.scrollTop = history.scrollHeight;
+
+                // Возобновляем автоматический батл
+                nextFighterIsLeft = !responderIsLeft; 
+                runNextAIStep(locationName);
+            }, 2000);
         }
 
         function stopBattle() {
@@ -578,9 +791,15 @@
             const sourceChat = document.getElementById('chatHistory').innerHTML;
             const previewCard = document.getElementById('previewCard');
             
+            let locationName = selectedVibe;
+            if (selectedVibe === 'custom') {
+                const val = document.getElementById('customVibeInput').value.trim();
+                locationName = val !== "" ? `📍 ${val}` : "📍 Непонятное место";
+            }
+
             previewCard.innerHTML = `
                 <div style="color: var(--accent-pink); font-size:0.8rem; font-weight:800; text-transform:uppercase; margin-bottom:10px;">
-                    📍 Локация: ${selectedVibe}
+                    📍 Локация: ${locationName}
                 </div>
                 ${sourceChat}
                 <div class="preview-watermark">Создано в <span>СПОРОНО.</span></div>
@@ -588,7 +807,7 @@
         }
 
         function downloadPakt() {
-            alert("Пакет мемов успешно скопирован в буфер обмена/галерею! Заливай в TikTok и собирай просмотры.");
+            alert("Пакет мемов успешно скопирован в буфер обмена! Заливай в TikTok и собирай просмотры.");
         }
 
         function restartApp() {
